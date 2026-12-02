@@ -20,8 +20,11 @@ if ($installedHash -ne $payloadHash -or !(Test-Path $exe) -or !(Test-Path $serve
   New-Item -ItemType Directory -Force $staging | Out-Null
   Expand-Archive -LiteralPath $Payload -DestinationPath $staging -Force
   foreach ($required in @('bin\StremioCinema.exe', 'bin\XWin.exe', 'bin\cygwin1.dll',
-                           'bin\cygGLEW-2.1.dll', 'bin\cygpath.exe', 'assets\cacert.pem')) {
+                           'bin\cygpath.exe', 'assets\cacert.pem')) {
     if (!(Test-Path (Join-Path $staging $required))) { throw "Missing runtime file: $required" }
+  }
+  if (!(Get-ChildItem (Join-Path $staging 'bin') -Filter 'cygGLEW-*.dll' -File -ErrorAction SilentlyContinue)) {
+    throw 'GLEW native runtime missing from packaged Windows dependencies'
   }
   if (Test-Path $app) { Remove-Item $app -Force -Recurse }
   Move-Item $staging $app
