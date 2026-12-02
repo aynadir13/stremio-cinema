@@ -31,6 +31,17 @@ $queue = [Collections.Generic.Queue[string]]::new()
 $queue.Enqueue($exe)
 $queue.Enqueue($win)
 $queue.Enqueue($cygpath)
+# XWin loads GLX and input extensions dynamically rather than through its
+# import table; bundle those modules and inspect their dependent DLLs too.
+$xorgModules = Join-Path $cyg 'usr\lib\xorg\modules'
+if (Test-Path $xorgModules) {
+  $moduleDest = Join-Path $payload 'usr\lib\xorg\modules'
+  New-Item (Split-Path $moduleDest -Parent) -ItemType Directory -Force | Out-Null
+  Copy-Item $xorgModules $moduleDest -Recurse
+  Get-ChildItem $xorgModules -Recurse -File -Filter '*.dll' | ForEach-Object {
+    $queue.Enqueue($_.FullName)
+  }
+}
 $visited = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $included = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 while ($queue.Count -gt 0) {
