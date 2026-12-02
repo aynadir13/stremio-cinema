@@ -1,0 +1,48 @@
+name: Windows one-file portable release
+on:
+  push:
+    branches: [feat/native-netflix-shell]
+    paths:
+      - 'tools/package-windows-portable.ps1'
+      - 'tools/windows-portable-bootstrap.ps1'
+      - '.github/workflows/cinema-portable-repack.yml'
+  workflow_dispatch:
+jobs:
+  portable-single-exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download last verified real Windows native executable
+        uses: actions/download-artifact@v4
+        with:
+          name: StremioCinema-Windows-Native-720p-experimental
+          run-id: 44907825952
+          repository: aynadir13/stremio-cinema
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: build/windows
+      - name: Install packaging runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest 'https://cygwin.com/setup-x86_64.exe' -OutFile "$env:RUNNER_TEMP\cygwin-setup.exe"
+          $args = @('-q','-n','-N','-d','-R','C:\cygwin64','-s','https://mirrors.kernel.org/sourceware/cygwin','-P',
+            'binutils,libSDL2_2.0_0,libGLEW2.1,libGLEW2.3,libGL1,libcurl4,libiconv2,zlib0,xorg-server,xinit')
+          $p = Start-Process -FilePath "$env:RUNNER_TEMP\cygwin-setup.exe" -ArgumentList $args -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "Cygwin packaging runtime failed: $($p.ExitCode)" }
+      - name: Build single-file portable EXE from verified Windows native binary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Test-Path 'build/windows/StremioCinema.exe')) { throw 'Binary missing from verified artifact' }
+          & ./tools/package-windows-portable.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: STREMIO-CINEMA-WINDOWS-ONE-EXE
+          path: |
+            dist/StremioCinema-Windows-Portable-720p.exe
+            dist/StremioCinema-Windows-Portable-720p.zip
+          retention-days: 14
