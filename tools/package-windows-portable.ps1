@@ -115,59 +115,15 @@ $portableZip = Join-Path $root 'dist\StremioCinema-Windows-Portable-720p.zip'
 if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
 Compress-Archive -Path @($payloadZip,$startCmd,(Join-Path $dst 'windows-portable-bootstrap.ps1')) -DestinationPath $portableZip -CompressionLevel Optimal
 
-# Build a single Windows EXE launcher using Microsoft's own IExpress.
-# IExpress cannot package nested folders, so it carries payload.zip.
-# On execution the bootstrap extracts that archive into the user's
-# LocalAppData and runs StremioCinema.exe there, without installing Cygwin.
-$sed = Join-Path $dst 'cinema.sed'
+# Windows 11 already ships .NET Framework. Embed the entire native payload
+# as a resource in one small Windows EXE host (not IExpress or a CMD file).
+# On launch only the embedded native dependencies are unpacked to LocalAppData.
 $sfx = Join-Path $root 'dist\StremioCinema-Windows-Portable-720p.exe'
-$sedText = @"
-[Version]
-Class=IEXPRESS
-SEDVersion=3
-[Options]
-PackagePurpose=InstallApp
-ShowInstallProgramWindow=0
-HideExtractAnimation=1
-UseLongFileName=1
-InsideCompressed=0
-CAB_FixedSize=0
-CAB_ResvCodeSigning=0
-RebootMode=N
-InstallPrompt=%InstallPrompt%
-DisplayLicense=%DisplayLicense%
-FinishMessage=%FinishMessage%
-TargetName=%TargetName%
-FriendlyName=%FriendlyName%
-AppLaunched=%AppLaunched%
-PostInstallCmd=%PostInstallCmd%
-AdminQuietInstCmd=%AdminQuietInstCmd%
-UserQuietInstCmd=%UserQuietInstCmd%
-SourceFiles=SourceFiles
-[Strings]
-InstallPrompt=
-DisplayLicense=
-FinishMessage=
-TargetName=$sfx
-FriendlyName=Stremio Cinema 720p
-AppLaunched=cmd.exe /c StartCinema.cmd
-PostInstallCmd=<None>
-AdminQuietInstCmd=
-UserQuietInstCmd=
-FILE0="payload.zip"
-FILE1="StartCinema.cmd"
-FILE2="windows-portable-bootstrap.ps1"
-[SourceFiles]
-SourceFiles0=$dst\
-[SourceFiles0]
-%FILE0%=
-%FILE1%=
-%FILE2%=
-"@
-$sedText | Set-Content -Path $sed -Encoding Default
-$iexpress = Join-Path $env:SystemRoot 'System32\iexpress.exe'
-if (!(Test-Path $iexpress)) { throw "IExpress isn't available on this runner" }
-& $iexpress /N $sed
+$source = Join-Path $root 'tools\WindowsPortableLauncher.cs'
+$csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (!(Test-Path $csc)) { throw "Windows .NET Framework compiler not available: $csc" }
+& $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$sfx" "/resource:$payloadZip,Payload.zip" /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll $source
+if ($LASTEXITCODE -ne 0) { throw "Single EXE launcher compiler failed: $LASTEXITCODE" }
 if (!(Test-Path $sfx) -or (Get-Item $sfx).Length -lt 1000000) {
   throw "Single portable EXE could not be generated"
 }
