@@ -128,12 +128,23 @@ SEDVersion=3
 [Options]
 PackagePurpose=InstallApp
 ShowInstallProgramWindow=0
-HideExtractAnimation=0
+HideExtractAnimation=1
 UseLongFileName=1
 InsideCompressed=0
 CAB_FixedSize=0
 CAB_ResvCodeSigning=0
 RebootMode=N
+InstallPrompt=%InstallPrompt%
+DisplayLicense=%DisplayLicense%
+FinishMessage=%FinishMessage%
+TargetName=%TargetName%
+FriendlyName=%FriendlyName%
+AppLaunched=%AppLaunched%
+PostInstallCmd=%PostInstallCmd%
+AdminQuietInstCmd=%AdminQuietInstCmd%
+UserQuietInstCmd=%UserQuietInstCmd%
+SourceFiles=SourceFiles
+[Strings]
 InstallPrompt=
 DisplayLicense=
 FinishMessage=
@@ -143,22 +154,20 @@ AppLaunched=cmd.exe /c StartCinema.cmd
 PostInstallCmd=<None>
 AdminQuietInstCmd=
 UserQuietInstCmd=
-SourceFiles=SourceFiles
+FILE0="payload.zip"
+FILE1="StartCinema.cmd"
+FILE2="windows-portable-bootstrap.ps1"
 [SourceFiles]
 SourceFiles0=$dst\
 [SourceFiles0]
 %FILE0%=
 %FILE1%=
 %FILE2%=
-[Strings]
-FILE0=payload.zip
-FILE1=StartCinema.cmd
-FILE2=windows-portable-bootstrap.ps1
 "@
 $sedText | Set-Content -Path $sed -Encoding Default
 $iexpress = Join-Path $env:SystemRoot 'System32\iexpress.exe'
 if (!(Test-Path $iexpress)) { throw "IExpress isn't available on this runner" }
-& $iexpress /N /Q $sed
+& $iexpress /N $sed
 if (!(Test-Path $sfx) -or (Get-Item $sfx).Length -lt 1000000) {
   throw "Single portable EXE could not be generated"
 }
