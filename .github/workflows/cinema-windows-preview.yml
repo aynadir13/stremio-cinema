@@ -64,6 +64,23 @@ jobs:
           Copy-Item 'docs/WINDOWS_PREVIEW.md' 'dist/windows-preview/README-Windows.md'
           Get-ChildItem 'dist/windows-preview/StremioCinema.exe' | Format-Table Name,Length
 
+      - name: Make self-contained Windows launcher EXE and portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ./tools/package-windows-portable.ps1
+          if (!(Test-Path 'dist/StremioCinema-Windows-Portable-720p.exe')) { throw 'Portable EXE not produced' }
+          if (!(Test-Path 'dist/StremioCinema-Windows-Portable-720p.zip')) { throw 'Portable ZIP not produced' }
+          Get-Item dist/StremioCinema-Windows-Portable-720p.* | Format-Table Name,Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StremioCinema-Windows-SINGLE-EXE-720p
+          path: |
+            dist/StremioCinema-Windows-Portable-720p.exe
+            dist/StremioCinema-Windows-Portable-720p.zip
+          retention-days: 14
+
       - uses: actions/upload-artifact@v4
         with:
           name: StremioCinema-Windows-Native-720p-experimental
