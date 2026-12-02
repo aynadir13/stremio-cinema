@@ -58,12 +58,17 @@ while ($queue.Count -gt 0) {
     }
   }
 }
-foreach ($dll in @('cygwin1.dll','cygGLEW-2.1.dll')) {
+foreach ($dll in @('cygwin1.dll')) {
   if (!(Test-Path (Join-Path $payloadBin $dll))) {
     throw "Required runtime DLL was not collected: $dll"
   }
 }
 
+# GLEW runtime DLL names change with the Cygwin toolchain (e.g. 2.1,
+# 2.3). The actual import closure, not a hardcoded legacy filename, wins.
+if (!(Get-ChildItem $payloadBin -Filter 'cygGLEW-*.dll' -File -ErrorAction SilentlyContinue)) {
+  throw "No GLEW runtime DLL was collected from the real compiled executable"
+}
 # XWin needs its XKB keyboard database and X.Org configuration.
 $shared = Join-Path $cyg 'usr\share'
 foreach ($relative in @('X11\xkb','X11\locale','fonts','fontconfig')) {
