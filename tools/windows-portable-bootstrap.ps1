@@ -33,6 +33,11 @@ $server = Join-Path $bin 'XWin.exe'
 $cygpath = Join-Path $bin 'cygpath.exe'
 $data = Join-Path $folder 'data'
 New-Item -ItemType Directory -Force $data | Out-Null
+# Cygwin derives its POSIX root from the bundled runtime's bin directory.
+# XWin needs these writable mount points, without any system installation.
+foreach ($p in @('tmp','var\log','home')) {
+  New-Item -ItemType Directory -Force (Join-Path $app $p) | Out-Null
+}
 $env:PATH = "$bin;$env:PATH"
 $env:HOME = (& $cygpath -u $data).Trim()
 $env:DISPLAY = ':17'
