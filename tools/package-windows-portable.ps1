@@ -12,22 +12,25 @@ $cyg = 'C:\cygwin64'
 $bin = Join-Path $cyg 'bin'
 $exe = Join-Path $root 'build\windows\StremioCinema.exe'
 $win = Join-Path $bin 'XWin.exe'
+$cygpath = Join-Path $bin 'cygpath.exe'
 $objdump = Join-Path $bin 'objdump.exe'
 $dst = Join-Path $root $Out
 $payload = Join-Path $dst 'payload'
 $payloadBin = Join-Path $payload 'bin'
 if (!(Test-Path $exe)) { throw "Windows native binary not found: $exe" }
-foreach ($f in @($win,$objdump)) { if (!(Test-Path $f)) { throw "Missing dependency: $f" } }
+foreach ($f in @($win,$objdump,$cygpath)) { if (!(Test-Path $f)) { throw "Missing dependency: $f" } }
 if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
 New-Item $payloadBin -ItemType Directory -Force | Out-Null
 Copy-Item $exe (Join-Path $payloadBin 'StremioCinema.exe')
 Copy-Item $win (Join-Path $payloadBin 'XWin.exe')
+Copy-Item $cygpath (Join-Path $payloadBin 'cygpath.exe')
 Copy-Item (Join-Path $root 'assets') (Join-Path $payload 'assets') -Recurse
 
 # The executable and X server load other native DLLs, recursively.
 $queue = [Collections.Generic.Queue[string]]::new()
 $queue.Enqueue($exe)
 $queue.Enqueue($win)
+$queue.Enqueue($cygpath)
 $visited = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $included = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 while ($queue.Count -gt 0) {
@@ -69,6 +72,14 @@ foreach ($relative in @('fonts','X11')) {
   }
 }
 
+@'
+Portable preview: bundled Cygwin runtime and XWin server.
+Cygwin and many bundled libraries are free/open-source software with their
+own redistribution conditions. Source and licenses: https://cygwin.com/licensing.html
+Cygwin source: https://cygwin.com/packages/
+This open-source Cinema build's corresponding source is the GitHub commit
+recorded in the GitHub Actions run that produced this artifact.
+'@ | Set-Content -Encoding utf8 (Join-Path $payload 'THIRD-PARTY-NOTICES.txt')
 $bootstrap = Join-Path $root 'tools\windows-portable-bootstrap.ps1'
 Copy-Item $bootstrap (Join-Path $dst 'windows-portable-bootstrap.ps1')
 $startCmd = Join-Path $dst 'StartCinema.cmd'
