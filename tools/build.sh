@@ -28,7 +28,7 @@ case "$TARGET" in
     # Linux/macOS and webOS are left unchanged.
     CC="gcc"; CXX="g++"; AR="ar"; WEBPCC="gcc"
     TFLAGS="-DSB_MAC=1 -DSB_WINDOWS=1 -include $ROOT/src/platform/windows/compat.h -I$ROOT/src/platform/windows/include -I/mingw64/include -I/mingw64/include/SDL2"
-    LIBS="$(sdl2-config --libs) -lglew32 -lopengl32 -lcurl -lz -liconv -lwinpthread -lws2_32 -lcrypt32 -lbcrypt"
+    LIBS="$(sdl2-config --libs) -lglew32 -lopengl32 -lcurl -lz -liconv -lwinpthread -lws2_32 -liphlpapi -lcrypt32 -lbcrypt"
     PLAT=windows ;;
   webos)
     CC="$ZIG cc -target arm-linux-gnueabi.2.12 -mcpu=cortex_a9 -mfloat-abi=softfp"
