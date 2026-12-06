@@ -223,9 +223,15 @@ int cinema_activate_profile(const char *id) {
   const char *base = plat_data_dir();
   if (!cinema_argv || !cinema_argv[0] || !cinema_profile_set_active(base, id)) return 0;
   store_flush();
+#ifdef SB_WINDOWS
+  if (!SetEnvironmentVariableA("SB_CINEMA_PROFILE", id)) return 0;
+  SetEnvironmentVariableA("SB_CINEMA_SKIP_PROFILE_PICKER", "1");
+  _spawnvp(_P_OVERLAY, cinema_argv[0], (const char *const *)cinema_argv);
+#else
   if (setenv("SB_CINEMA_PROFILE", id, 1) != 0) return 0;
   setenv("SB_CINEMA_SKIP_PROFILE_PICKER", "1", 1);
   execvp(cinema_argv[0], cinema_argv);
+#endif
   perror("[cinema] profile relaunch");
   return 0;
 }
@@ -240,8 +246,11 @@ int main(int argc, char **argv) {
   app_launch_params(getenv("SB_LAUNCH_CAST") ? "{\"cast\":1}" : argc > 1 ? argv[1] : NULL);
   setlocale(LC_NUMERIC, "C");
 #ifdef SB_MAC
-  signal(SIGABRT, on_alarm); signal(SIGSEGV, on_alarm); signal(SIGBUS, on_alarm); /* a crash leaves a backtrace in the log */
+  signal(SIGABRT, on_alarm); signal(SIGSEGV, on_alarm);
+#ifndef SB_WINDOWS
+  signal(SIGBUS, on_alarm);
   if (getenv("SB_ALARM")) { signal(SIGALRM, on_alarm); alarm(atoi(getenv("SB_ALARM"))); }
+#endif
 #else
   if (getenv("SB_PROF")) prof_start();
   { struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_sigaction = on_crash; sa.sa_flags = SA_SIGINFO; sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL); sigaction(SIGILL, &sa, NULL); sigaction(SIGABRT, &sa, NULL); sigaction(SIGFPE, &sa, NULL); }
