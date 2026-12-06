@@ -140,7 +140,7 @@ for f in "$TP"/crypto/*.c; do   # SHA-256, AES, GCM, PBKDF2 (log sharing): small
 done
 for f in "$ROOT"/src/core/*.c "$ROOT"/src/ui/*.c "$ROOT"/src/screens/*.c "$ROOT"/src/platform/$PLAT/*.c "$ROOT"/src/platform/$PLAT/*.m "$ROOT"/src/main.c; do   # (*.m: the Mac preview's Objective-C, none elsewhere)
   [ -f "$f" ] || continue
-  if [ "$TARGET" = windows ] && [ "$f" = "$ROOT/src/core/applog.c" ]; then continue; fi
+  if [ "$TARGET" = windows ] && { [ "$f" = "$ROOT/src/core/applog.c" ] || [ "$f" = "$ROOT/src/core/cast.c" ]; }; then continue; fi
   o="$B/obj/$(echo "${f#$ROOT/src/}" | tr / _).o"
   if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find "$ROOT/src" -name '*.h' -newer "$o" | head -1)" ] || [ "$B/sbkeys.h" -nt "$o" ]; then
     case "$f" in *.m) $CC $CFLAGS -fobjc-arc -c "$f" -o "$o" ;; *) $CC $CFLAGS -c "$f" -o "$o" ;; esac
