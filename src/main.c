@@ -11,6 +11,10 @@
 #include <locale.h>
 #include <unistd.h>
 #include <signal.h>
+#ifdef SB_WINDOWS
+#include <process.h>
+#include <windows.h>
+#endif
 #include "core/cinema_profile.h"
 #ifdef SB_MAC
 #ifdef SB_WINDOWS
