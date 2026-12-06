@@ -14,6 +14,9 @@
 #include <dirent.h>
 #include <pthread.h>
 #include <sys/stat.h>
+#ifdef SB_WINDOWS
+#include <direct.h>
+#endif
 #include <sys/time.h>
 
 #define FRESH_MS 259200000.0   /* 3 days */
@@ -195,7 +198,7 @@ static void run(Job *j) {
   else j->v = loc_from_json(v);
   cJSON *o = cJSON_CreateObject(); cJSON_AddNumberToObject(o, "at", (double)(long long)now_ms()); cJSON_AddItemToObject(o, "v", v);
   char *s = cJSON_PrintUnformatted(o); cJSON_Delete(o);
-  if (s) { mkdir(locDir, 0755); write_file(path, s, strlen(s)); free(s); }
+  if (s) { _mkdir(locDir); write_file(path, s, strlen(s)); free(s); }
   if (rand() % 20 == 0) prune();
 }
 static void *worker(void *arg) { plat_thread_background(10);
