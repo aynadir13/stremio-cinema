@@ -77,6 +77,15 @@ CFLAGS="$CFLAGS -I$B"
 if [ "$TARGET" = windows ]; then
   echo "== Windows native C syntax preflight"
   $CC $CFLAGS -fsyntax-only "$ROOT/src/main.c" "$ROOT"/src/platform/windows/*.c
+  errors=0
+  for source in "$ROOT"/src/core/*.c "$ROOT"/src/ui/*.c "$ROOT"/src/screens/*.c; do
+    case "$source" in */core/applog.c|*/core/cast.c|*/core/hproxy.c) continue;; esac
+    "$CC" $CFLAGS -w -fsyntax-only "$source" || errors=$((errors + 1))
+  done
+  if [ "$errors" -gt 0 ]; then
+    echo "== windows preflight: $errors source files have compilation errors"
+    exit 1
+  fi
 fi
 
 # ---- third-party ---------------------------------------------------------------------------
