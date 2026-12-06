@@ -1,0 +1,30 @@
+name: Windows native build discovery
+on:
+  push:
+    branches: [feat/windows-native-port]
+  workflow_dispatch:
+jobs:
+  discover:
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Identify actual entrypoints and native build recipes
+        shell: pwsh
+        run: |
+          Write-Host "=== ROOT DIRECTORY ==="
+          Get-ChildItem -Force | Select-Object Name,Mode | Format-Table -AutoSize | Out-String -Width 180 | Write-Host
+          Write-Host "=== BUILD FILES ==="
+          Get-ChildItem -Recurse -File -Include '*.mk','Makefile','CMakeLists.txt','*.vcxproj','*.sln','*.sh' |
+            Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' } |
+            Select-Object -First 100 -ExpandProperty FullName | Write-Host
+          Write-Host "=== ENTRYPOINT CANDIDATES ==="
+          Get-ChildItem -Recurse -File -Include '*.c','*.cpp' |
+            Select-String -Pattern 'int main\s*\(','SDL_Init\s*\(' |
+            Select-Object -First 30 | ForEach-Object { Write-Host ($_.Path + ':' + $_.LineNumber + ' ' + $_.Line.Trim()) }
+          Write-Host "=== ENVIRONMENT ==="
+          where.exe cl
+          where.exe cmake
+          where.exe clang
+          Write-Host "=== BUILD NOT STARTED: DISCOVERY ONLY ==="
