@@ -6,6 +6,9 @@
 #include <sys/stat.h>
 #ifdef SB_WINDOWS
 #include <direct.h>
+#define SC_MKDIR(path) _mkdir(path)
+#else
+#define SC_MKDIR(path) mkdir(path, 0755)
 #endif
 #include <time.h>
 #include <stdio.h>
@@ -27,7 +30,7 @@ static int disk_read(const char *id, ParGuide *g) {
   memset(g, 0, sizeof *g); for (int i = 0; ok && i < n; i++) ok = fscanf(f, "%d %d", &g->cat[i], &g->lvl[i]) == 2 && g->cat[i] >= 0 && g->cat[i] < PG_CATS && g->lvl[i] >= 1 && g->lvl[i] <= 3;
   fclose(f); if (!ok || time(NULL) - at > (n ? 30 : 3) * 86400L) return 0; g->n = n; return 1; }
 static void disk_write(const char *id, const ParGuide *g) {
-  char p[1300], d[1300]; snprintf(d, sizeof d, "%s/cache/pg", store_data_dir()); _mkdir(d); disk_path(id, p, sizeof p);
+  char p[1300], d[1300]; snprintf(d, sizeof d, "%s/cache/pg", store_data_dir()); SC_MKDIR(d); disk_path(id, p, sizeof p);
   FILE *f = fopen(p, "w"); if (!f) return; fprintf(f, "%ld %d", (long)time(NULL), g->n); for (int i = 0; i < g->n; i++) fprintf(f, " %d %d", g->cat[i], g->lvl[i]); fprintf(f, "\n"); fclose(f); }
 static void keep(const char *id, const ParGuide *g) { for (int i = 0; i < keptN; i++) if (!strcmp(kept[i].id, id)) { kept[i].g = *g; return; }
   Kept *e = &kept[keptNext]; keptNext = (keptNext + 1) % KEEP; if (keptN < KEEP) keptN++; snprintf(e->id, sizeof e->id, "%s", id); e->g = *g; }
