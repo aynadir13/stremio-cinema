@@ -6,6 +6,10 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
+#ifdef SB_WINDOWS
+#include <direct.h>
+#include <io.h>
+#endif
 
 static char active_dir[1024];
 
@@ -21,7 +25,11 @@ static int safe_id(const char *s) {
 }
 static int ensure_directory(const char *p) {
   struct stat st;
+#ifdef SB_WINDOWS
+  if (_mkdir(p) != 0 && errno != EEXIST) return 0;
+#else
   if (mkdir(p,0700) != 0 && errno != EEXIST) return 0;
+#endif
   if (stat(p,&st) != 0 || !S_ISDIR(st.st_mode)) return 0;
   return 1;
 }
@@ -72,7 +80,11 @@ int cinema_profile_set_active(const char *base, const char *id) {
   char line[40];
   n = snprintf(line, sizeof line, "%s\n", id);
   ssize_t wrote = write(fd, line, (size_t)n);
+#ifdef SB_WINDOWS
+  int ok = wrote == n && _commit(fd) == 0;
+#else
   int ok = wrote == n && fsync(fd) == 0;
+#endif
   if (close(fd)) ok = 0;
   if (!ok || rename(temp, path) != 0) { unlink(temp); return 0; }
   return 1;
