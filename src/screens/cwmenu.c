@@ -41,7 +41,7 @@ static struct {
   float from[5]; /* the card that was held, as it sat on screen: Reviews grows out of it */
   Screen *under; /* the overlay it opened over (All channels): it has the keys again when the menu closes */
 } M;
-static void close(void) { if (!M.open) return; M.open = 0; M.closing = 1; app_occluder_drop(); if (app_overlay) app_overlay = M.under; M.under = NULL; tween_set(&M.out, M.op.v); tween_to(&M.out, 0, 0.18f, EASE_IN_OUT); tween_to(&M.x, 28, 0.2f, EASE_CSS_EASEOUT); }
+static void cwmenu_close(void) { if (!M.open) return; M.open = 0; M.closing = 1; app_occluder_drop(); if (app_overlay) app_overlay = M.under; M.under = NULL; tween_set(&M.out, M.op.v); tween_to(&M.out, 0, 0.18f, EASE_IN_OUT); tween_to(&M.x, 28, 0.2f, EASE_CSS_EASEOUT); }
 static void add(int a, const char *icon, const char *label) { if (M.n >= 9) return; M.acts[M.n] = a; M.icons[M.n] = icon; snprintf(M.labels[M.n], sizeof M.labels[M.n], "%s", label); M.n++; }
 static void on_meta_toggle(cJSON *m, void *ud) { (void)ud; Item it = M.it; lib_toggle_watched(&it, js_arr(m, "videos")); app_refresh_boards(); if (SCR == SCR_DETAIL) detail_refresh_watched(); }
 /* what an action did, said on the title's own card: a glass chip over it ("Added to Library", "Marked as watched");
@@ -140,20 +140,20 @@ static float items_y(void); static float card_x(void);
 static void act(int a) {
   Item it = M.it; fpill_press(&M.pill);
   switch (a) {
-    case A_STREAMS: close(); detail_open_streams(it.videoId); break;
-    case A_PLAY: close(); app_open_item(&it); break;
-    case A_RESTART: close(); app_play_from_start(&it); break;
-    case A_DETAILS: { close(); DetailParams p; memset(&p, 0, sizeof p); p.it = it; app_go(SCR_DETAIL, &p, 0); break; }
-    case A_WATCHED: { int was = lib_is_marked_watched(&it); sound_play(SND_TOGGLE); if (was) fx_start(4, "eyeOff", T("Marked as unwatched")); else { fx_start(3, "check", T("Marked as watched")); card_mark_pop(it.id); } } close(); if (!strcmp(it.type, "series")) { cJSON *m = sb_meta_cached(it.type, it.id); if (m) on_meta_toggle(m, NULL); else sb_meta(it.type, it.id, on_meta_toggle, NULL); } else on_meta_toggle(NULL, NULL); break;
-    case A_DISMISS: sound_play(SND_TOGGLE); close(); if (it.cw) { notify_cw_dismiss(&it); tw_play_drop(it.id); } else notify_up_dismiss(&it); /* (Trakt's pause of it: deleted there too) */ app_refresh_boards(); break; /* (the card fades where it stood, the rest glide over) */
-    case A_PIN: { int on = !live_pinned(it.id); sound_play(SND_TOGGLE); live_pin(&it, on); fx_start(on ? 1 : 2, on ? "star" : "minus", T(on ? "Added to favorites" : "Removed from favorites")); close(); board_invalidate(); board_rebuild(); break; }
-    case A_FORGET: sound_play(SND_TOGGLE); live_forget(it.id); fx_start(2, "minus", T("Removed from Live now")); close(); board_invalidate(); board_rebuild(); break;
-    case A_CHSTREAMS: { close(); DetailParams p; memset(&p, 0, sizeof p); p.it = it; snprintf(p.it.videoId, sizeof p.it.videoId, "%s", it.id); p.openStreams = 1; app_go(SCR_DETAIL, &p, 0); break; } /* every stream, to pick one */
-    case A_TRAILER: close(); detail_trailer(it.type, it.id, it.name); break;
-    case A_SIMILAR: { close(); DetailParams p; memset(&p, 0, sizeof p); p.it = it; app_go(SCR_SIM, &p, 0); break; }
+    case A_STREAMS: cwmenu_close(); detail_open_streams(it.videoId); break;
+    case A_PLAY: cwmenu_close(); app_open_item(&it); break;
+    case A_RESTART: cwmenu_close(); app_play_from_start(&it); break;
+    case A_DETAILS: { cwmenu_close(); DetailParams p; memset(&p, 0, sizeof p); p.it = it; app_go(SCR_DETAIL, &p, 0); break; }
+    case A_WATCHED: { int was = lib_is_marked_watched(&it); sound_play(SND_TOGGLE); if (was) fx_start(4, "eyeOff", T("Marked as unwatched")); else { fx_start(3, "check", T("Marked as watched")); card_mark_pop(it.id); } } cwmenu_close(); if (!strcmp(it.type, "series")) { cJSON *m = sb_meta_cached(it.type, it.id); if (m) on_meta_toggle(m, NULL); else sb_meta(it.type, it.id, on_meta_toggle, NULL); } else on_meta_toggle(NULL, NULL); break;
+    case A_DISMISS: sound_play(SND_TOGGLE); cwmenu_close(); if (it.cw) { notify_cw_dismiss(&it); tw_play_drop(it.id); } else notify_up_dismiss(&it); /* (Trakt's pause of it: deleted there too) */ app_refresh_boards(); break; /* (the card fades where it stood, the rest glide over) */
+    case A_PIN: { int on = !live_pinned(it.id); sound_play(SND_TOGGLE); live_pin(&it, on); fx_start(on ? 1 : 2, on ? "star" : "minus", T(on ? "Added to favorites" : "Removed from favorites")); cwmenu_close(); board_invalidate(); board_rebuild(); break; }
+    case A_FORGET: sound_play(SND_TOGGLE); live_forget(it.id); fx_start(2, "minus", T("Removed from Live now")); cwmenu_close(); board_invalidate(); board_rebuild(); break;
+    case A_CHSTREAMS: { cwmenu_close(); DetailParams p; memset(&p, 0, sizeof p); p.it = it; snprintf(p.it.videoId, sizeof p.it.videoId, "%s", it.id); p.openStreams = 1; app_go(SCR_DETAIL, &p, 0); break; } /* every stream, to pick one */
+    case A_TRAILER: cwmenu_close(); detail_trailer(it.type, it.id, it.name); break;
+    case A_SIMILAR: { cwmenu_close(); DetailParams p; memset(&p, 0, sizeof p); p.it = it; app_go(SCR_SIM, &p, 0); break; }
     case A_REVIEWS: { int i = 0; while (i < M.n && M.acts[i] != A_REVIEWS) i++; /* out of the Reviews option itself; the menu stays, under them, and has the keys again when they fold back into it */
       float by = SB_H / 2 - M.h / 2 + items_y() + i * (IH + 4); revpanel_from_button(); revpanel_show(&it, 0, card_x() + PX, by, CW - 2 * PX, IH, 16); break; }
-    case A_LIB: { int in = lib_has(it.id); sound_play(SND_TOGGLE); fx_start(in ? 2 : 1, in ? "minus" : "plus", T(in ? "Removed from Library" : "Added to Library")); sb_poster_of(&it, FX.poster, sizeof FX.poster); } lib_toggle(&it); close(); app_refresh_boards(); if (SCR == SCR_DETAIL) detail_paint_lib(); break;
+    case A_LIB: { int in = lib_has(it.id); sound_play(SND_TOGGLE); fx_start(in ? 2 : 1, in ? "minus" : "plus", T(in ? "Removed from Library" : "Added to Library")); sb_poster_of(&it, FX.poster, sizeof FX.poster); } lib_toggle(&it); cwmenu_close(); app_refresh_boards(); if (SCR == SCR_DETAIL) detail_paint_lib(); break;
   }
 }
 static int key(int k) {
@@ -161,7 +161,7 @@ static int key(int k) {
   if (k == K_DOWN) M.idx = M.idx + 1 < M.n ? M.idx + 1 : M.idx;
   else if (k == K_UP) M.idx = M.idx > 0 ? M.idx - 1 : 0;
   else if (k == K_OK) { act(M.acts[M.idx]); return 1; }
-  else if (k == K_LEFT || k == K_BACK) { close(); return 1; }
+  else if (k == K_LEFT || k == K_BACK) { cwmenu_close(); return 1; }
   if (M.idx == i0) nudge_start(&M.nudge, k);
   return 1;
 }
@@ -173,7 +173,7 @@ static void tick(float dt) {
 }
 static void item_focus(int i, int b) { (void)b; if (M.idx != i) M.idx = i; }
 static void item_act(int i, int b) { (void)b; M.idx = i; act(M.acts[i]); }
-static void outside_act(int a, int b) { (void)a; (void)b; close(); }
+static void outside_act(int a, int b) { (void)a; (void)b; cwmenu_close(); }
 static float card_x(void) { return app_rtl() ? 32 : SB_W - 32 - CW; }
 static void draw_menu(void);
 static void draw(void) { draw_menu(); fx_draw(); } /* (the action's chip outlives the menu) */
