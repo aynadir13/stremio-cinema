@@ -36,7 +36,7 @@
 #ifdef __linux__
 #include <sys/vfs.h>
 #include <sys/sysmacros.h>
-#else
+#elif !defined(SB_WINDOWS)
 #include <sys/param.h>
 #include <sys/mount.h>
 #endif
