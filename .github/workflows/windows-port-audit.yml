@@ -1,0 +1,23 @@
+name: Windows native port audit
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/windows-native-port
+jobs:
+  audit:
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout real Stremio Cinema source
+        uses: actions/checkout@v4
+      - name: Inventory Windows blockers
+        shell: pwsh
+        run: |
+          python tools/windows_port_audit.py --root . --out windows-port-audit.json
+      - name: Publish audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: stremio-cinema-windows-port-audit
+          path: windows-port-audit.json
