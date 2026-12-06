@@ -36,3 +36,51 @@ jobs:
         with:
           name: stremio-cinema-windows-port-audit
           path: windows-port-audit.json
+
+  compile:
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MinGW-w64 compiler and native SDL2 dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-glew
+            mingw-w64-x86_64-curl
+            mingw-w64-x86_64-zlib
+            mingw-w64-x86_64-libiconv
+            python
+            make
+      - name: Compile real Origin C sources into Windows PE executable
+        run: |
+          set -o pipefail
+          CINEMA_UI=1 bash tools/build.sh windows 2>&1 | tee mingw-build.log
+      - name: Package native build only after successful compilation
+        if: success()
+        run: |
+          mkdir -p dist/windows
+          cp build/windows/StremioCinema.exe dist/windows/
+          cp -r assets dist/windows/
+          cp /mingw64/bin/SDL2.dll dist/windows/
+          cp /mingw64/bin/glew32.dll dist/windows/
+      - name: Upload compiled Windows application
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StremioCinema-Windows-native
+          path: dist/windows
+      - name: Upload compiler diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StremioCinema-Windows-compile-errors
+          path: mingw-build.log
