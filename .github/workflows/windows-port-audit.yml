@@ -12,6 +12,21 @@ jobs:
     steps:
       - name: Checkout real Stremio Cinema source
         uses: actions/checkout@v4
+      - name: Inspect source and build recipes
+        shell: pwsh
+        run: |
+          Write-Host "=== ROOT DIRECTORY ==="
+          Get-ChildItem -Force | ForEach-Object { Write-Host $_.Name }
+          Write-Host "=== BUILD FILES ==="
+          Get-ChildItem -Recurse -File -Include '*.mk','Makefile','CMakeLists.txt','*.vcxproj','*.sln' |
+            Select-Object -First 80 | ForEach-Object { Write-Host $_.FullName }
+          Write-Host "=== ENTRYPOINT CANDIDATES ==="
+          Get-ChildItem -Recurse -File -Include '*.c','*.cpp' |
+            Select-String -Pattern 'int main\s*\(','SDL_Init\s*\(' |
+            Select-Object -First 20 | ForEach-Object { Write-Host ($_.Path + ':' + $_.LineNumber + ' ' + $_.Line.Trim()) }
+          Write-Host "=== COMPILER ==="
+          where.exe cl
+          where.exe cmake
       - name: Inventory Windows blockers
         shell: pwsh
         run: |
