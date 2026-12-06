@@ -7,6 +7,9 @@
 #include <sys/stat.h>
 #ifdef SB_WINDOWS
 #include <direct.h>
+#define SC_MKDIR(path) _mkdir(path)
+#else
+#define SC_MKDIR(path) mkdir(path, 0755)
 #endif
 #include <sys/statvfs.h>
 #include <fcntl.h>
@@ -33,7 +36,7 @@ void store_init(const char *dataDir) {
   snprintf(dir, sizeof dir, "%s", dataDir); snprintf(path, sizeof path, "%s/state.json", dir);
   char *t = read_all(path, NULL); root = t ? cJSON_Parse(t) : NULL; free(t);
   if (!root) root = cJSON_CreateObject();
-  char c[1100]; snprintf(c, sizeof c, "%s/cache", dir); _mkdir(c);
+  char c[1100]; snprintf(c, sizeof c, "%s/cache", dir); SC_MKDIR(c);
 }
 const char *store_data_dir(void) { return dir; }
 /* settings are read while drawing (every frame, in places): a hash index over the root, rebuilt after any change of
