@@ -24,11 +24,11 @@ case "$TARGET" in
     LIBS="$($MACSDL/bin/sdl2-config --static-libs 2>/dev/null || $MACSDL/bin/sdl2-config --libs) -Wl,-framework,OpenGL -Wl,-framework,AVFoundation -Wl,-framework,CoreMedia -Wl,-framework,CoreVideo -Wl,-framework,Foundation -Wl,-framework,QuartzCore -lcurl -liconv -lz"   # (AVFoundation: the preview plays the streams)
     PLAT=mac ;;
   windows)
-    # Cygwin POSIX compatibility build: Windows PE .exe with SDL2/OpenGL.
-    # This is a native UI preview, not a standalone MSVC/MinGW player.
+    # MinGW-w64 produces native PE/COFF (no cygwin1.dll runtime).
+    # Linux/macOS and webOS are left unchanged.
     CC="gcc"; CXX="g++"; AR="ar"; WEBPCC="gcc"
-    TFLAGS="-DSB_MAC=1 -DSB_WINDOWS=1 -I/usr/include/SDL2"
-    LIBS="$(sdl2-config --libs) -lGLEW -lGL -lcurl -lz -liconv -lpthread"
+    TFLAGS="-DSB_MAC=1 -DSB_WINDOWS=1 -I/mingw64/include -I/mingw64/include/SDL2"
+    LIBS="$(sdl2-config --libs) -lglew32 -lopengl32 -lcurl -lz -liconv -lwinpthread -lws2_32 -lcrypt32 -lbcrypt"
     PLAT=windows ;;
   webos)
     CC="$ZIG cc -target arm-linux-gnueabi.2.12 -mcpu=cortex_a9 -mfloat-abi=softfp"
