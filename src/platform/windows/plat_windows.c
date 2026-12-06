@@ -1,5 +1,4 @@
-/* Windows preview through Cygwin: reuse the native SDL2/OpenGL renderer.
- * Cygwin supplies POSIX networking and threading used by Origin's core. */
+/* Native Windows MinGW-w64 SDL2/OpenGL platform, without Cygwin runtime. */
 #include "platform/plat.h"
 #include "core/keys.h"
 #include "core/applog.h"
@@ -8,14 +7,15 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <direct.h>
 static char assets[1024], data[1024];
 void plat_pre_init(const char *id) {
   (void)id;
   const char *p = getenv("SB_ASSETS");
   snprintf(assets, sizeof assets, "%s", p && *p ? p : "assets");
-  p = getenv("HOME"); /* Cygwin POSIX file APIs need the POSIX home path. */
-  snprintf(data, sizeof data, "%s/.stremio-cinema-preview", p && *p ? p : ".");
-  if (mkdir(data, 0700) != 0 && errno != EEXIST) fprintf(stderr,"[windows] data folder not writable: %s\n",data);
+  p = getenv("LOCALAPPDATA"); /* per-user Windows data directory */
+  snprintf(data, sizeof data, "%s/StremioCinema", p && *p ? p : ".");
+  if (_mkdir(data) != 0 && errno != EEXIST) fprintf(stderr,"[windows] data folder not writable: %s\n",data);
   applog_start(data);
 }
 void plat_post_window(SDL_Window *w) { (void)w; }
@@ -26,7 +26,7 @@ void plat_window_size(int *w, int *h, Uint32 *flags) {
   if (env && sscanf(env,"%dx%d",&ww,&hh)!=2) { ww=1280; hh=720; }
   if(ww<320||hh<240) { ww=1280; hh=720; }
   *w=ww; *h=hh; *flags=SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE;
-  if (!getenv("SB_SHOW")) *flags |= SDL_WINDOW_HIDDEN;
+  if (getenv("SB_HIDE")) *flags |= SDL_WINDOW_HIDDEN;
 }
 int plat_map_key(const SDL_KeyboardEvent *e) {
   switch(e->keysym.sym) {
